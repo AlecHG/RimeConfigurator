@@ -2,7 +2,7 @@ import SwiftUI
 
 struct SchemasView: View {
     @EnvironmentObject var config: ConfigManager
-    @State private var searchText = ""
+    @LocalViewState private var searchText = ""
 
     var filteredDisabled: [SchemaItem] {
         config.disabledSchemas.filter {
@@ -139,7 +139,7 @@ struct SchemasView: View {
 struct EnabledSchemaRow: View {
     let schema: SchemaItem
     let onRemove: () -> Void
-    @State private var isHovered = false
+    @LocalViewState private var isHovered = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -176,7 +176,7 @@ struct EnabledSchemaRow: View {
 struct AvailableSchemaRow: View {
     let schema: SchemaItem
     let onAdd: () -> Void
-    @State private var isHovered = false
+    @LocalViewState private var isHovered = false
 
     var body: some View {
         HStack(spacing: 8) {

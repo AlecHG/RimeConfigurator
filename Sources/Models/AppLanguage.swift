@@ -27,6 +27,13 @@ struct AppStrings {
 
     func tabTitle(_ tab: NavTab) -> String {
         switch tab {
+        case .ice: return "语言与文字"
+        case .words: return "个人词库"
+        case .keys: return "快捷键"
+        case .apps: return "应用规则"
+        case .voice: return "语音识别"
+        case .history: return "版本与隐私"
+        case .transfer: return "配置迁移"
         case .schemas:
             return value("Input Schemas", "输入方案", "輸入方案", "輸入方案")
         case .appearance:

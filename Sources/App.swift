@@ -2,10 +2,16 @@ import SwiftUI
 
 @main
 struct RimeConfiguratorApp: App {
-    @StateObject private var configManager = ConfigManager()
+    @StateObject private var configManager: ConfigManager
+    @ObservedObject private var shortcut = VoiceShortcut.shared
+    init() {
+        let config = ConfigManager()
+        config.loadConfig()
+        _configManager = StateObject(wrappedValue: config)
+    }
 
     var body: some Scene {
-        WindowGroup {
+        Window("鼠须管配置器", id: "settings") {
             ContentView()
                 .environmentObject(configManager)
                 .frame(minWidth: 820, minHeight: 580)
@@ -23,5 +29,10 @@ struct RimeConfiguratorApp: App {
                 .keyboardShortcut("r", modifiers: [.command, .shift])
             }
         }
+        MenuBarExtra("鼠须管快捷设置",systemImage:shortcut.recording ? "mic.fill" : "character.bubble") {
+            QuickPanel().environmentObject(configManager)
+        }.menuBarExtraStyle(.window)
     }
 }
+
+typealias LocalViewState<Value> = SwiftUI.State<Value>

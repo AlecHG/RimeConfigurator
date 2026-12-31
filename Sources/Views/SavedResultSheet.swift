@@ -4,7 +4,7 @@ import SwiftUI
 struct SavedResultSheet: View {
     @Binding var isPresented: Bool
     @EnvironmentObject var config: ConfigManager
-    @State private var tab: SheetTab = .squirrel
+    @LocalViewState private var tab: SheetTab = .squirrel
 
     enum SheetTab: String, CaseIterable {
         case squirrel = "squirrel.custom.yaml"

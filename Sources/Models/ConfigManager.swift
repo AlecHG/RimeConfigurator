@@ -66,6 +66,8 @@ struct StyleConfig: Equatable {
     var colorScheme: String = "native"
     var fontFace: String = "PingFang SC"
     var fontPoint: Int = 16
+    var commentFontFace = "PingFangSC-Regular"
+    var commentFontPoint = 14
     var labelFontFace: String = "PingFang SC"
     var labelFontPoint: Int = 12
     var candidateListLayout: String = "stacked"
@@ -86,6 +88,8 @@ struct StyleConfig: Equatable {
 // MARK: - Behavior Config
 
 struct BehaviorConfig: Equatable {
+    var ice = Ice()
+    var phrases = ""
     var pageSize: Int = 9
 }
 
@@ -256,6 +260,7 @@ private enum SchemaListLoadResult {
 class ConfigManager: ObservableObject {
     static let languageDefaultsKey = "appLanguage"
 
+    @Published var selectedTab: NavTab = .ice
     @Published var availableSchemas: [SchemaItem] = []
     @Published var enabledSchemas: [SchemaItem] = []
     @Published var style = StyleConfig()
@@ -273,6 +278,14 @@ class ConfigManager: ObservableObject {
     let rimeDir: URL
     let sharedSupportDir: URL
 
+    private var diskState = [String:Data]()
+    private func currentFiles() -> [String:Data] {
+        var data = [String:Data]()
+        for name in Workspace.files {
+            data[name] = try? Data(contentsOf: rimeDir.appendingPathComponent(name))
+        }
+        return data
+    }
     private let fileManager: FileManager
     private let userDefaults: UserDefaults
     private let deployPerformer: DeployPerformer
@@ -327,8 +340,19 @@ class ConfigManager: ObservableObject {
         loadEnabledSchemas()
         loadStyleConfig()
         loadBehaviorConfig()
+        let workspace = Workspace(dir: rimeDir)
+        if let data = try? Data(contentsOf: rimeDir.appendingPathComponent("rc_settings.json")),
+           let ice = try? JSONDecoder().decode(Ice.self, from: data) { behavior.ice = ice }
+        else {
+            behavior.ice.mixed = false
+            behavior.ice.variants = false
+            behavior.ice.shortcut = ""
+            behavior.ice.rare = (try? workspace.read("rime_ice.dict.yaml"))?.contains("\n  - cn_dicts/41448") == true
+        }
+        behavior.phrases = (try? workspace.read("custom_phrase.txt")) ?? ""
         sortAppOptions()
         refreshDiagnostics()
+        diskState = currentFiles()
         loadedSnapshot = currentSnapshot
         isLoaded = true
         statusMessage = diagnostics.isEmpty ? strings.diagnosticsLoaded : strings.diagnosticsCount(diagnostics.count)
@@ -343,7 +367,7 @@ class ConfigManager: ObservableObject {
     }
 
     func resetBehaviorDefaults() {
-        behavior = BehaviorConfig()
+        behavior.pageSize = BehaviorConfig().pageSize
         appOptions = []
         let defaults = StyleConfig()
         style.inlinePreedit = defaults.inlinePreedit
@@ -398,15 +422,30 @@ class ConfigManager: ObservableObject {
 
     func saveConfig() throws {
         try createRimeDirIfNeeded()
-        try saveSquirrelCustom()
-        try saveDefaultCustom()
+        let w = Workspace(dir: rimeDir)
+        guard !isLoaded || diskState == currentFiles() else { throw Problem("配置已被其他程序修改，请重新读取后再编辑。") }
+        guard !enabledSchemas.isEmpty else { throw Problem("请至少保留一个输入方案。") }
+        let backup = try w.snapshot()
+        do {
+            try saveSquirrelCustom()
+            try saveDefaultCustom()
+        } catch {
+            try w.restore(backup)
+            throw error
+        }
         refreshDiagnostics()
+        diskState = currentFiles()
         loadedSnapshot = currentSnapshot
         statusMessage = strings.configurationSaved
     }
 
     func saveAndDeploy() async throws -> DeployFeedback {
         try saveConfig()
+        guard behavior.ice.auto else {
+            let feedback = DeployFeedback(state:.manualActionRequired,title:"已保存",message:"自动部署已关闭，请从鼠须管菜单重新部署。",showsManualSteps:true)
+            lastDeployFeedback = feedback
+            return feedback
+        }
         let feedback = await deployPerformer.perform(rimeDir, fileManager, strings)
         lastDeployFeedback = feedback
         return feedback
@@ -660,6 +699,8 @@ class ConfigManager: ObservableObject {
         if let value = stringValue("color_scheme") { style.colorScheme = value }
         if let value = stringValue("font_face") { style.fontFace = value }
         if let value = intValue("font_point") { style.fontPoint = value }
+        if let value = stringValue("comment_font_face") { style.commentFontFace = value }
+        if let value = intValue("comment_font_point") { style.commentFontPoint = value }
         if let value = stringValue("label_font_face") { style.labelFontFace = value }
         if let value = intValue("label_font_point") { style.labelFontPoint = value }
         if let value = stringValue("candidate_list_layout") { style.candidateListLayout = value }
@@ -775,6 +816,10 @@ class ConfigManager: ObservableObject {
             patch["app_options"] = buildAppOptionsDictionary()
         }
 
+        let values = buildStyleDictionary()
+        for key in ["font_face", "font_point", "label_font_face", "label_font_point", "comment_font_face", "comment_font_point", "candidate_list_layout"] {
+            patch["preset_color_schemes/\(style.colorScheme)/" + key] = values[key]
+        }
         root["patch"] = patch
         let yaml = try dumpYAML(root)
         lastSavedSquirrelYAML = yaml
@@ -801,6 +846,9 @@ class ConfigManager: ObservableObject {
             ]
         }
 
+        if fileManager.fileExists(atPath: rimeDir.appendingPathComponent("rime_ice.schema.yaml").path) {
+            patch["switcher/save_options"] = try Workspace(dir: rimeDir).save(behavior.ice, behavior.phrases)
+        }
         root["patch"] = patch
         let output = try dumpYAML(root)
         lastSavedDefaultYAML = output
@@ -837,6 +885,9 @@ class ConfigManager: ObservableObject {
     private func buildStyleDictionary() -> [String: Any] {
         [
             "color_scheme": style.colorScheme,
+            "color_scheme_dark": style.colorScheme,
+            "comment_font_face": style.commentFontFace,
+            "comment_font_point": style.commentFontPoint,
             "font_face": style.fontFace,
             "font_point": style.fontPoint,
             "label_font_face": style.labelFontFace,
@@ -909,4 +960,22 @@ class ConfigManager: ObservableObject {
             hilitedTextColor: RimeColor(rawValue: 0x5A4A2F)
         )
     ]
+}
+
+extension ConfigManager {
+    var editToken: some Equatable { currentSnapshot }
+    var workspace: Workspace { Workspace(dir: rimeDir) }
+}
+extension StyleConfig {
+    mutating func recommended() {
+        colorScheme = "purity_of_form_custom"
+        fontFace = "PingFangSC-Medium"
+        labelFontFace = "PingFangSC-Regular"
+        commentFontFace = labelFontFace
+        fontPoint = 19
+        labelFontPoint = 13
+        commentFontPoint = 14
+        candidateListLayout = "linear"
+        textOrientation = "horizontal"
+    }
 }

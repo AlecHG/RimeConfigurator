@@ -110,6 +110,8 @@ struct AppearanceView: View {
                     size: $config.style.labelFontPoint,
                     range: 8...28
                 )
+                fontRow(title: "注释字体", selection: $config.style.commentFontFace, size: $config.style.commentFontPoint, range: 8...28)
+                Button("应用推荐设置 · 苹方横排") { config.style.recommended() }
             }
         }
     }
@@ -250,7 +252,7 @@ struct ColorSchemeCard: View {
     let isSelected: Bool
     let strings: AppStrings
     let action: () -> Void
-    @State private var isHovered = false
+    @LocalViewState private var isHovered = false
 
     var body: some View {
         Button(action: action) {
@@ -347,7 +349,7 @@ struct FontPicker: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSPopUpButton {
         let button = NSPopUpButton()
-        let families = NSFontManager.shared.availableFontFamilies
+        let families = ["PingFangSC-Medium", "PingFangSC-Regular"] + NSFontManager.shared.availableFontFamilies
         for family in families { button.addItem(withTitle: family) }
         button.selectItem(withTitle: selection)
         button.target = context.coordinator

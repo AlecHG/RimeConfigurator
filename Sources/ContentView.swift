@@ -2,6 +2,14 @@ import SwiftUI
 
 enum NavTab: CaseIterable, Identifiable {
     case schemas
+    case ice
+    case words
+    case keys
+    case apps
+    case voice
+    case history
+    case transfer
+
     case appearance
     case behavior
 
@@ -9,6 +17,13 @@ enum NavTab: CaseIterable, Identifiable {
 
     var systemImage: String {
         switch self {
+        case .ice: return "character.book.closed"
+        case .words: return "text.book.closed"
+        case .keys: return "command"
+        case .apps: return "macwindow"
+        case .voice: return "waveform"
+        case .history: return "clock.arrow.circlepath"
+        case .transfer: return "arrow.left.arrow.right"
         case .schemas:    return "keyboard"
         case .appearance: return "paintbrush"
         case .behavior:   return "gearshape"
@@ -18,12 +33,11 @@ enum NavTab: CaseIterable, Identifiable {
 
 struct ContentView: View {
     @EnvironmentObject var config: ConfigManager
-    @State private var selectedTab: NavTab = .schemas
-    @State private var isDeploying      = false
-    @State private var deployResult:    DeployResult?
-    @State private var showDeployAlert  = false
-    @State private var showSavedSheet   = false
-    @State private var showDiscardAlert = false
+    @LocalViewState private var isDeploying      = false
+    @LocalViewState private var deployResult:    DeployResult?
+    @LocalViewState private var showDeployAlert  = false
+    @LocalViewState private var showSavedSheet   = false
+    @LocalViewState private var showDiscardAlert = false
 
     enum DeployResult {
         case success
@@ -54,7 +68,15 @@ struct ContentView: View {
             SavedResultSheet(isPresented: $showSavedSheet)
                 .environmentObject(config)
         }
-        .onAppear { config.loadConfig() }
+        .onAppear { if !config.isLoaded { config.loadConfig() } }
+        .task(id: config.editToken) {
+            guard config.isLoaded, config.hasUnsavedChanges, config.behavior.ice.auto else { return }
+            do {
+                try await Task.sleep(nanoseconds: 1_500_000_000)
+                while isDeploying { try await Task.sleep(nanoseconds: 300_000_000) }
+                if config.hasUnsavedChanges { saveAndDeploy(silent: true) }
+            } catch {}
+        }
     }
 
     // MARK: - Sidebar
@@ -79,7 +101,7 @@ struct ContentView: View {
             Divider()
 
             // Nav items
-            List(NavTab.allCases, selection: $selectedTab) { tab in
+            List(NavTab.allCases, selection: $config.selectedTab) { tab in
                 NavigationLink(value: tab) {
                     Label(config.strings.tabTitle(tab), systemImage: tab.systemImage)
                 }
@@ -128,7 +150,14 @@ struct ContentView: View {
             }
 
             if config.isLoaded {
-                switch selectedTab {
+                switch config.selectedTab {
+                case .ice: IceView()
+                case .words: WordsView()
+                case .keys: KeysView()
+                case .apps: BehaviorView(appsOnly: true)
+                case .voice: VoiceView()
+                case .history: HistoryView()
+                case .transfer: TransferView()
                 case .schemas:    SchemasView()
                 case .appearance: AppearanceView()
                 case .behavior:   BehaviorView()
@@ -153,14 +182,14 @@ struct ContentView: View {
         }
 
         ToolbarItem(placement: .primaryAction) {
-            Button(action: saveAndDeploy) {
+            Button(action: { saveAndDeploy() }) {
                 if isDeploying {
                     HStack(spacing: 6) {
                         ProgressView().scaleEffect(0.7)
                         Text(config.strings.deploying)
                     }
                 } else {
-                    Label(config.strings.saveAndDeploy, systemImage: "arrow.clockwise.circle.fill")
+                    Label(config.behavior.ice.auto ? config.strings.saveAndDeploy : "仅保存", systemImage: "arrow.clockwise.circle.fill")
                 }
             }
             .buttonStyle(.borderedProminent)
@@ -180,14 +209,14 @@ struct ContentView: View {
 
     // MARK: - Actions
 
-    private func saveAndDeploy() {
+    private func saveAndDeploy(silent: Bool = false) {
         isDeploying = true
         Task {
             do {
                 _ = try await config.saveAndDeploy()
                 await MainActor.run {
                     isDeploying     = false
-                    showSavedSheet  = true
+                    showSavedSheet  = !silent
                 }
             } catch {
                 await MainActor.run {

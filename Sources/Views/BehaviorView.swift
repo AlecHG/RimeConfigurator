@@ -2,9 +2,10 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct BehaviorView: View {
+    var appsOnly = false
     @EnvironmentObject var config: ConfigManager
-    @State private var newBundleID = ""
-    @State private var appSelectionError: String?
+    @LocalViewState private var newBundleID = ""
+    @LocalViewState private var appSelectionError: String?
 
     private let commonApps: [(String, String)] = [
         ("Terminal", "com.apple.Terminal"),
@@ -16,14 +17,14 @@ struct BehaviorView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                if appsOnly { appOverrideSection } else {
                 actionBar
                 languageSection
                 Divider()
                 pageSizeSection
                 Divider()
                 inputModeSection
-                Divider()
-                appOverrideSection
+                }
             }
             .padding(24)
         }

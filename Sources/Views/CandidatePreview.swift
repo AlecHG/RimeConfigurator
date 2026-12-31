@@ -135,12 +135,15 @@ struct CandidatePreview: View {
 
         return HStack(alignment: .top, spacing: 4) {
             Text(previewLabels[index])
-                .font(.system(size: CGFloat(style.labelFontPoint)))
+                .font(.custom(style.labelFontFace, size: CGFloat(style.labelFontPoint)))
                 .foregroundColor(labelColor)
             Text(orientedText(text))
                 .font(.custom(style.fontFace, size: CGFloat(style.fontPoint)))
                 .foregroundColor(textColor)
                 .multilineTextAlignment(style.textOrientation == "vertical" ? .center : .leading)
+            if index == 1 {
+                Text("繁").font(.custom(style.commentFontFace, size: CGFloat(style.commentFontPoint))).foregroundStyle(.secondary)
+            }
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 3)

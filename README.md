@@ -1,4 +1,27 @@
-# RimeConfigurator · 鼠须管配置器 · 鼠鬚管配置器
+# RimeConfigurator 增强版
+
+基于 [bryanzk/RimeConfigurator](https://github.com/bryanzk/RimeConfigurator) 的社区分叉。感谢 bryanzk 开发原版配置器。本分叉沿用 [MIT 许可证](LICENSE)，新增界面主要使用简体中文。
+
+- 在 macOS 菜单栏切换横排候选、简繁混输和异体字，或打开个人词库与外观设置。
+- 用 **Control + Option + D** 开始和结束本机普通话听写。写入当前输入框需要辅助功能权限，录音需要麦克风和语音识别权限。部分应用不支持直接写入。
+- 管理雾凇拼音的模糊音、大字表、Unicode 和部件拆字，批量导入自定义短语。
+- 保存前自动创建本地快照，支持比较、回滚和导出。Windows 与 Ubuntu 导出尚未在目标系统验证。
+
+## 构建与使用
+
+需要 macOS 13 或更高版本、Swift 工具链和已安装的鼠须管。增强功能按 [雾凇拼音](https://github.com/iDvel/rime-ice) 全拼目录结构开发，仓库不附带词典。使用前请备份 ~/Library/Rime，尤其是已有手工补丁的配置。默认开启自动保存和部署，快照包含明文自定义短语。
+
+在本仓库根目录执行以下命令，生成本地签名的应用。请避免与上游应用同时运行，两者使用相同的应用标识及配置目录。
+
+```bash
+bash scripts/local-build.sh
+open dist/RimeConfigurator.app
+```
+
+详见[使用说明](使用说明.md)。下方保留上游项目说明与截图，原版下载不含本分叉的新增功能。
+
+## 上游项目介绍
+
 
 **简体中文**  
 用于在 macOS 上图形化配置 [鼠须管 Squirrel](https://github.com/rime/squirrel)（RIME 输入法引擎）的原生应用。无需手改 YAML，即可在同一窗口管理输入方案、调整外观与行为。
@@ -13,7 +36,7 @@ A native macOS GUI for configuring [Squirrel](https://github.com/rime/squirrel),
 > **繁體中文** 需要 macOS 13 Ventura 或更新版本；須已安裝鼠鬚管。  
 > **English** Requires macOS 13 Ventura or later. Squirrel must already be installed.
 
-**下载 · 下載 · Download**
+**上游原版下载 · 上游原版下載 · Upstream downloads**
 - **简体中文**：[下载最新版本 v0.2.0](https://github.com/bryanzk/RimeConfigurator/releases/tag/v0.2.0) · [直接下载 Apple Silicon 安装包](https://github.com/bryanzk/RimeConfigurator/releases/download/v0.2.0/RimeConfigurator-0.2.0-macos-arm64.zip)
 - **繁體中文**：[下載最新版本 v0.2.0](https://github.com/bryanzk/RimeConfigurator/releases/tag/v0.2.0) · [直接下載 Apple Silicon 安裝包](https://github.com/bryanzk/RimeConfigurator/releases/download/v0.2.0/RimeConfigurator-0.2.0-macos-arm64.zip)
 - **English**: [Latest release v0.2.0](https://github.com/bryanzk/RimeConfigurator/releases/tag/v0.2.0) · [Direct Apple Silicon download](https://github.com/bryanzk/RimeConfigurator/releases/download/v0.2.0/RimeConfigurator-0.2.0-macos-arm64.zip)
@@ -63,7 +86,7 @@ A native macOS GUI for configuring [Squirrel](https://github.com/rime/squirrel),
 
 ---
 
-## 构建与运行 · Build & Run
+## 上游原版构建 · Upstream build
 
 ```bash
 git clone https://github.com/bryanzk/RimeConfigurator.git
